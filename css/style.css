@@ -191,15 +191,22 @@ body {
 }
 
 .vest-tag {
-  font-family: var(--ui);
-  font-weight: 800;
+  font-family: var(--pixel);
+  font-weight: 400;
   color: var(--white);
-  letter-spacing: .06em;
-  font-size: clamp(.65rem, 2vw, .9rem);
-  text-shadow: 2px 2px 0 rgba(0,0,0,.25);
+  letter-spacing: .02em;
+  font-size: clamp(.42rem, 1.35vw, .62rem);
+  line-height: 1.45;
+  max-width: min(100%, 22rem);
+  text-shadow:
+    2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000,
+    2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000;
 }
 
-.hero-copy { color: var(--white); }
+.hero-copy {
+  color: var(--white);
+  padding-top: .15rem;
+}
 
 .pixel-dots {
   font-family: var(--pixel);
@@ -216,6 +223,7 @@ body {
   text-shadow:
     3px 0 0 #000, -3px 0 0 #000, 0 3px 0 #000, 0 -3px 0 #000,
     3px 3px 0 #000, -3px 3px 0 #000, 3px -3px 0 #000, -3px -3px 0 #000;
+  margin-top: 0;
   margin-bottom: .55rem;
 }
 
@@ -251,17 +259,24 @@ body {
 
 .hero-sub {
   max-width: 28rem;
-  font-size: clamp(1rem, 1.8vw, 1.15rem);
+  font-size: clamp(.95rem, 1.7vw, 1.1rem);
   line-height: 1.4;
   margin-bottom: .85rem;
-  text-shadow: 0 1px 2px rgba(0,0,0,.2);
+  padding: .65rem .8rem;
+  background: var(--navy);
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 rgba(0,0,0,.28);
+  color: #fff;
+  text-shadow: none;
 }
 
 .keyvisual-thumb {
-  width: min(100%, 360px);
+  width: min(100%, 380px);
   border: 3px solid #000;
   box-shadow: 5px 5px 0 rgba(0,0,0,.22);
   background: transparent;
+  object-fit: cover;
+  display: block;
 }
 
 .start-form {
@@ -1141,7 +1156,8 @@ body.show-rotate #screen-game { visibility: hidden; }
   }
 
   .vest-tag {
-    font-size: 1.05rem;
+    font-size: .58rem;
+    max-width: 24rem;
   }
 
   .login-row {
@@ -1151,16 +1167,17 @@ body.show-rotate #screen-game { visibility: hidden; }
 
   .hero-copy {
     padding-right: .5rem;
+    padding-top: 0;
   }
 
   .pixel-dots {
     font-size: .55rem;
-    margin-bottom: .5rem !important;
+    margin-bottom: .35rem !important;
   }
 
   .pixel-title {
-    font-size: 1.75rem;
-    margin-bottom: .65rem;
+    font-size: 1.55rem;
+    margin-bottom: .55rem;
     line-height: 1.45;
   }
 
@@ -1171,7 +1188,7 @@ body.show-rotate #screen-game { visibility: hidden; }
 
   .hero-sub {
     margin-bottom: .85rem;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     max-width: 30rem;
   }
 
