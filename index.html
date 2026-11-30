@@ -118,7 +118,6 @@
                 <select class="form-select" id="field-curso" name="curso" required>
                   <option value="">Selecione…</option>
                   <optgroup label="Graduação Presencial">
-                    <option>Arquitetura e Urbanismo</option>
                     <option>Ciência da Computação</option>
                     <option>Direito</option>
                     <option>Enfermagem</option>
@@ -128,30 +127,33 @@
                     <option>Nutrição</option>
                     <option>Odontologia</option>
                     <option>Psicologia</option>
-                    <option>Biomedicina</option>
                   </optgroup>
                   <optgroup label="Graduação Semipresencial">
+                    <option>Arquitetura e Urbanismo (Semipresencial)</option>
                     <option>Biomedicina (Semipresencial)</option>
                     <option>Educação Física (Semipresencial)</option>
+                    <option>Engenharia Civil (Semipresencial)</option>
                     <option>Farmácia (Semipresencial)</option>
                     <option>Fonoaudiologia (Semipresencial)</option>
                     <option>Nutrição (Semipresencial)</option>
                     <option>Pedagogia (Semipresencial)</option>
+                    <option>Terapia Ocupacional (Semipresencial)</option>
                   </optgroup>
                   <optgroup label="Graduação EaD">
                     <option>Administração EaD</option>
-                    <option>Biomedicina EaD</option>
                     <option>Ciências Contábeis EaD</option>
-                    <option>Educação Física - Bacharelado EaD</option>
-                    <option>Farmácia EaD</option>
-                    <option>Nutrição EaD</option>
-                    <option>Pedagogia EaD</option>
                     <option>Tecnologia em Análise e Desenvolvimento de Sistemas EaD</option>
                     <option>Tecnologia em Gestão Ambiental EaD</option>
                     <option>Tecnologia em Gestão de Recursos Humanos EaD</option>
+                    <option>Tecnologia em Inteligência Artificial EaD</option>
                     <option>Tecnologia em Marketing EaD</option>
                   </optgroup>
+                  <option value="__outros__">Outros</option>
                 </select>
+                <div id="curso-outro-wrap" class="mt-1" hidden>
+                  <label class="form-label" for="field-curso-outro">Qual curso?</label>
+                  <input type="text" class="form-control" id="field-curso-outro" name="curso_outro" maxlength="120" placeholder="Digite o curso de interesse" />
+                </div>
               </div>
             </div>
 

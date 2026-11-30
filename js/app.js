@@ -342,13 +342,35 @@
     el.textContent = msg;
   }
 
+  const fieldCurso = $("#field-curso");
+  const fieldCursoOutro = $("#field-curso-outro");
+  const cursoOutroWrap = $("#curso-outro-wrap");
+
+  function syncCursoOutro() {
+    const isOutros = fieldCurso && fieldCurso.value === "__outros__";
+    if (cursoOutroWrap) cursoOutroWrap.hidden = !isOutros;
+    if (fieldCursoOutro) {
+      fieldCursoOutro.required = !!isOutros;
+      if (!isOutros) fieldCursoOutro.value = "";
+    }
+  }
+
+  if (fieldCurso) {
+    fieldCurso.addEventListener("change", syncCursoOutro);
+    syncCursoOutro();
+  }
+
   function collectFormData() {
     const nome = ($("#field-nome").value || "").trim();
     const email = ($("#field-email").value || "").trim();
     const telefone = ($("#field-telefone").value || "").trim();
     const estado = ($("#field-estado").value || "").trim().toUpperCase();
     const cidade = ($("#field-cidade").value || "").trim();
-    const curso = $("#field-curso").value || "";
+    let curso = ($("#field-curso").value || "").trim();
+    if (curso === "__outros__") {
+      const outro = ($("#field-curso-outro").value || "").trim();
+      curso = outro ? "Outros: " + outro : "";
+    }
     const tema = (form.querySelector('input[name="tema"]:checked') || {}).value || "";
     const hero = (form.querySelector('input[name="hero"]:checked') || {}).value || "";
     const pele = ($("#field-pele").value || "branco").trim();
@@ -373,7 +395,9 @@
       return "Informe a cidade.";
     }
     if (!data.curso) {
-      return "Selecione o curso de interesse.";
+      return fieldCurso && fieldCurso.value === "__outros__"
+        ? "Informe o curso em Outros."
+        : "Selecione o curso de interesse.";
     }
     if (!data.hero) {
       return "Escolha seu herói.";
