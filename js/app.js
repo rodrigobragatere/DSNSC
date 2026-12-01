@@ -760,4 +760,383 @@
   initBgMusic();
 
   updateRotateHint();
+
+  /** Cadastro via joystick: navega campos + teclado virtual */
+  (function initFormGamepad() {
+    const oskPad = $("#osk-pad");
+    const oskGrid = $("#osk-grid");
+    const oskPreview = $("#osk-preview");
+    if (!form || !oskPad || !oskGrid || !navigator.getGamepads) return;
+
+    const KEYS = [
+      "1","2","3","4","5","6","7","8","9","0",
+      "Q","W","E","R","T","Y","U","I","O","P",
+      "A","S","D","F","G","H","J","K","L","@",
+      "Z","X","C","V","B","N","M",".","-","_",
+      "⌫","ESPACO","OK"
+    ];
+
+    let focusables = [];
+    let fi = 0;
+    let oskOpen = false;
+    let oskTarget = null;
+    let oskKeys = [];
+    let oskIdx = 0;
+    let held = Object.create(null);
+    let cool = 0;
+    let active = false;
+
+    function buildOsk() {
+      oskGrid.innerHTML = "";
+      oskKeys = [];
+      KEYS.forEach((k) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "osk-key";
+        btn.textContent = k === "ESPACO" ? "ESPACO" : k;
+        btn.dataset.key = k;
+        if (k === "ESPACO") btn.classList.add("is-space");
+        if (k === "⌫") btn.classList.add("is-wide");
+        if (k === "OK") btn.classList.add("is-ok", "is-wide");
+        oskGrid.appendChild(btn);
+        oskKeys.push(btn);
+      });
+    }
+    buildOsk();
+
+    function refreshFocusables() {
+      const nodes = form.querySelectorAll(
+        "input.form-control:not([type=hidden]):not([disabled]), select.form-select:not([disabled]), input[type=radio], .skin-swatch, #btn-start"
+      );
+      focusables = Array.from(nodes).filter((el) => {
+        if (el.closest("#curso-outro-wrap") && $("#curso-outro-wrap").hidden) return false;
+        return true;
+      });
+      if (fi >= focusables.length) fi = Math.max(0, focusables.length - 1);
+    }
+
+    function clearGpFocus() {
+      form.querySelectorAll(".gp-focus").forEach((el) => el.classList.remove("gp-focus"));
+    }
+
+    function markFocus(el) {
+      clearGpFocus();
+      if (!el) return;
+      const card = el.closest(".avatar-card");
+      const paint = card || el;
+      paint.classList.add("gp-focus");
+      try {
+        paint.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } catch (_) {}
+      if (el.focus) el.focus({ preventScroll: true });
+    }
+
+    function setFocusIndex(i) {
+      refreshFocusables();
+      if (!focusables.length) return;
+      fi = (i + focusables.length) % focusables.length;
+      markFocus(focusables[fi]);
+    }
+
+    function paintOskKey() {
+      oskKeys.forEach((b, i) => b.classList.toggle("is-active", i === oskIdx));
+      if (oskPreview && oskTarget) oskPreview.textContent = oskTarget.value || "…";
+    }
+
+    function openOsk(input) {
+      oskTarget = input;
+      oskOpen = true;
+      oskIdx = 0;
+      oskPad.classList.remove("hidden");
+      oskPad.setAttribute("aria-hidden", "false");
+      paintOskKey();
+    }
+
+    function closeOsk() {
+      oskOpen = false;
+      oskTarget = null;
+      oskPad.classList.add("hidden");
+      oskPad.setAttribute("aria-hidden", "true");
+      markFocus(focusables[fi]);
+    }
+
+    function typeInto(ch) {
+      if (!oskTarget) return;
+      const max = Number(oskTarget.getAttribute("maxlength") || 120);
+      if (oskTarget.id === "field-telefone") {
+        if (!/\d/.test(ch) && ch !== "") return;
+        oskTarget.value = maskPhone((oskTarget.value.replace(/\D/g, "") + ch).slice(0, 11));
+      } else {
+        const next = (oskTarget.value || "") + ch;
+        oskTarget.value = next.slice(0, max);
+      }
+      oskTarget.dispatchEvent(new Event("input", { bubbles: true }));
+      paintOskKey();
+    }
+
+    function backspace() {
+      if (!oskTarget) return;
+      if (oskTarget.id === "field-telefone") {
+        const d = oskTarget.value.replace(/\D/g, "").slice(0, -1);
+        oskTarget.value = maskPhone(d);
+      } else {
+        oskTarget.value = (oskTarget.value || "").slice(0, -1);
+      }
+      oskTarget.dispatchEvent(new Event("input", { bubbles: true }));
+      paintOskKey();
+    }
+
+    function activateOskKey() {
+      const k = KEYS[oskIdx];
+      if (k === "⌫") backspace();
+      else if (k === "ESPACO") typeInto(" ");
+      else if (k === "OK") closeOsk();
+      else typeInto(k.toLowerCase());
+    }
+
+    function activateCurrent() {
+      const el = focusables[fi];
+      if (!el) return;
+      if (el.tagName === "INPUT" && (el.type === "text" || el.type === "email" || el.type === "tel")) {
+        openOsk(el);
+        return;
+      }
+      if (el.tagName === "SELECT") {
+        const opts = Array.from(el.options).filter((o) => !o.disabled);
+        if (!opts.length) return;
+        let i = opts.findIndex((o) => o.value === el.value);
+        i = (i + 1) % opts.length;
+        el.value = opts[i].value;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      }
+      if (el.type === "radio") {
+        el.checked = true;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      }
+      if (el.classList.contains("skin-swatch")) {
+        el.click();
+        return;
+      }
+      if (el.id === "btn-start") {
+        form.requestSubmit ? form.requestSubmit() : form.submit();
+      }
+    }
+
+    function edge(name, on) {
+      if (on && !held[name] && cool <= 0) {
+        held[name] = true;
+        cool = 9;
+        return true;
+      }
+      if (!on) held[name] = false;
+      return false;
+    }
+
+    function readPad() {
+      const pads = navigator.getGamepads();
+      let gp = null;
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i]) {
+          gp = pads[i];
+          break;
+        }
+      }
+      if (!gp) return null;
+      const b = gp.buttons || [];
+      const a = gp.axes || [];
+      const pressed = (i) => !!(b[i] && (b[i].pressed || b[i].value > 0.45));
+      const ax = a[0] || 0;
+      const ay = a[1] || 0;
+      return {
+        left: ax < -0.45 || pressed(14),
+        right: ax > 0.45 || pressed(15),
+        up: ay < -0.45 || pressed(12),
+        down: ay > 0.45 || pressed(13),
+        a: pressed(0),
+        b: pressed(1),
+        y: pressed(3),
+        start: pressed(9) || pressed(8),
+      };
+    }
+
+    function tick() {
+      requestAnimationFrame(tick);
+      if (cool > 0) cool--;
+      const onLogin = loginScreen && loginScreen.classList.contains("active");
+      const onGame = gameScreen && gameScreen.classList.contains("active");
+      if (!onLogin || onGame) {
+        if (oskOpen) closeOsk();
+        if (active) {
+          clearGpFocus();
+          active = false;
+        }
+        return;
+      }
+
+      const pad = readPad();
+      if (!pad) return;
+      if (!active) {
+        active = true;
+        refreshFocusables();
+        setFocusIndex(fi || 0);
+      }
+
+      if (oskOpen) {
+        const cols = 10;
+        if (edge("left", pad.left)) {
+          oskIdx = (oskIdx - 1 + oskKeys.length) % oskKeys.length;
+          paintOskKey();
+        }
+        if (edge("right", pad.right)) {
+          oskIdx = (oskIdx + 1) % oskKeys.length;
+          paintOskKey();
+        }
+        if (edge("up", pad.up)) {
+          oskIdx = (oskIdx - cols + oskKeys.length) % oskKeys.length;
+          paintOskKey();
+        }
+        if (edge("down", pad.down)) {
+          oskIdx = (oskIdx + cols) % oskKeys.length;
+          paintOskKey();
+        }
+        if (edge("a", pad.a)) activateOskKey();
+        if (edge("b", pad.b)) backspace();
+        if (edge("y", pad.y)) typeInto(" ");
+        if (edge("start", pad.start)) closeOsk();
+        return;
+      }
+
+      if (edge("up", pad.up) || edge("left", pad.left)) setFocusIndex(fi - 1);
+      if (edge("down", pad.down) || edge("right", pad.right)) setFocusIndex(fi + 1);
+      if (edge("a", pad.a)) activateCurrent();
+      if (edge("start", pad.start)) {
+        const el = focusables[fi];
+        if (el && el.id === "btn-start") activateCurrent();
+        else {
+          // Start fora do botão: vai direto para START
+          const btn = $("#btn-start");
+          const idx = focusables.indexOf(btn);
+          if (idx >= 0) setFocusIndex(idx);
+        }
+      }
+    }
+
+    window.addEventListener("gamepadconnected", () => {
+      if (loginScreen && loginScreen.classList.contains("active")) {
+        refreshFocusables();
+        setFocusIndex(0);
+        active = true;
+      }
+    });
+
+    requestAnimationFrame(tick);
+  })();
+
+  /** Card final (vitória / game over) via joystick */
+  (function initEndCardGamepad() {
+    const btnAgain = $("#btn-again");
+    const btnMenu = $("#btn-end-menu");
+    if (!overlayEnd || !btnAgain || !btnMenu || !navigator.getGamepads) return;
+
+    const buttons = [btnAgain, btnMenu];
+    let idx = 0;
+    let held = Object.create(null);
+    let cool = 0;
+    let armed = false;
+
+    function clearFocus() {
+      buttons.forEach((b) => b.classList.remove("gp-focus"));
+    }
+
+    function mark(i) {
+      idx = (i + buttons.length) % buttons.length;
+      clearFocus();
+      buttons[idx].classList.add("gp-focus");
+      try {
+        buttons[idx].focus({ preventScroll: true });
+      } catch (_) {}
+    }
+
+    function isEndOpen() {
+      return overlayEnd && !overlayEnd.classList.contains("hidden");
+    }
+
+    function edge(name, on) {
+      if (on && !held[name] && cool <= 0) {
+        held[name] = true;
+        cool = 10;
+        return true;
+      }
+      if (!on) held[name] = false;
+      return false;
+    }
+
+    function readPad() {
+      const pads = navigator.getGamepads();
+      let gp = null;
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i]) {
+          gp = pads[i];
+          break;
+        }
+      }
+      if (!gp) return null;
+      const b = gp.buttons || [];
+      const a = gp.axes || [];
+      const pressed = (i) => !!(b[i] && (b[i].pressed || b[i].value > 0.45));
+      const ay = a[1] || 0;
+      return {
+        up: ay < -0.45 || pressed(12),
+        down: ay > 0.45 || pressed(13),
+        left: (a[0] || 0) < -0.45 || pressed(14),
+        right: (a[0] || 0) > 0.45 || pressed(15),
+        a: pressed(0),
+        start: pressed(9) || pressed(8),
+      };
+    }
+
+    function activate() {
+      const btn = buttons[idx];
+      if (btn) btn.click();
+    }
+
+    function tick() {
+      requestAnimationFrame(tick);
+      if (cool > 0) cool--;
+
+      if (!isEndOpen()) {
+        if (armed) {
+          clearFocus();
+          armed = false;
+          held = Object.create(null);
+        }
+        return;
+      }
+
+      const pad = readPad();
+      if (!pad) return;
+
+      if (!armed) {
+        armed = true;
+        mark(0);
+      }
+
+      if (edge("up", pad.up) || edge("left", pad.left)) mark(idx - 1);
+      if (edge("down", pad.down) || edge("right", pad.right)) mark(idx + 1);
+      if (edge("a", pad.a) || edge("start", pad.start)) activate();
+    }
+
+    // Quando o overlay abre, foca o primeiro botão
+    const mo = new MutationObserver(() => {
+      if (isEndOpen()) {
+        armed = true;
+        mark(0);
+      }
+    });
+    mo.observe(overlayEnd, { attributes: true, attributeFilter: ["class"] });
+
+    requestAnimationFrame(tick);
+  })();
 })();

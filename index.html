@@ -230,7 +230,7 @@
 
             <p id="form-error" class="form-error mb-1" role="alert" hidden></p>
             <button type="submit" id="btn-start" class="btn btn-start w-100 mt-2">START — JOGAR</button>
-            <p class="form-hint mb-0 mt-1">Preencha todos os campos · no celular: analógico + PULO/TIRO no jogo · PC: ←→ Espaço Z · Joystick: analógico andar · A pular · X/B atacar · Start pausa</p>
+            <p class="form-hint mb-0 mt-1">Preencha todos os campos · no celular: analógico + PULO/TIRO · PC: ←→ Espaço Z · Joystick no cadastro: D-pad navega · A seleciona/digita · B apaga/volta · Start confirma · No jogo: analógico · A pular · X/B atacar</p>
           </form>
         </div>
       </div>
@@ -238,6 +238,16 @@
     </div>
     </div>
   </section>
+
+  <!-- Teclado virtual (joystick na tela de cadastro) -->
+  <div id="osk-pad" class="osk-pad hidden" aria-hidden="true">
+    <div class="osk-card">
+      <p class="osk-title mb-1">DIGITAR COM JOYSTICK</p>
+      <p class="osk-preview mb-2" id="osk-preview"></p>
+      <div class="osk-grid" id="osk-grid" role="group" aria-label="Teclado virtual"></div>
+      <p class="osk-hint mb-0">D-pad move · A escolhe · B apaga · Y espaço · Start OK</p>
+    </div>
+  </div>
 
   <!-- TELA DO JOGO -->
   <section id="screen-game" class="screen">
@@ -325,6 +335,7 @@
 
       <button type="button" id="btn-again" class="btn btn-start w-100">JOGAR DE NOVO</button>
       <button type="button" id="btn-end-menu" class="btn btn-ghost w-100">MENU</button>
+      <p class="form-hint mb-0 mt-2 end-pad-hint">Joystick: ↑↓ escolhe · A / Start confirma</p>
     </div>
   </div>
 

@@ -103,7 +103,17 @@ npx supabase stop
 | PULO | Pular (×2 no ar) |
 | TIRO | Atacar |
 
-#### Joystick / gamepad
+#### Joystick / gamepad — no cadastro (tela inicial)
+
+| Controle | Ação |
+|----------|------|
+| D-pad / analógico | Navegar entre os campos |
+| A | Abrir campo / digitar (teclado virtual) / selecionar |
+| B | Apagar letra / voltar |
+| Y | Espaço (no teclado virtual) |
+| Start | Ir para START / confirmar teclado |
+
+#### Joystick / gamepad — no jogo
 
 | Controle | Ação |
 |----------|------|
@@ -111,6 +121,13 @@ npx supabase stop
 | A (botão sul) | Pular (×2 no ar) |
 | X / B | Atacar |
 | Start / Options | Pausar / continuar |
+
+#### Joystick — card final (vitória / game over)
+
+| Controle | Ação |
+|----------|------|
+| ↑↓ / D-pad | Escolher **JOGAR DE NOVO** ou **MENU** |
+| A / Start | Confirmar |
 
 Blocos `?`: bater de baixo ou atirar → cai **escudo GOD 5s**.
 
