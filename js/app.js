@@ -187,6 +187,13 @@
 
     game = new window.UnifesoGame(canvas, data, theme);
     game.onHud = updateHud;
+    game.onPauseRequest = () => {
+      if (!game || game.ended) return;
+      const next = !game.paused;
+      game.pause(next);
+      if (next) show(overlayPause);
+      else hide(overlayPause);
+    };
     game.onEnd = (result) => {
       const winSplash = $("#win-splash");
       const loseSplash = $("#lose-splash");

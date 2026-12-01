@@ -80,9 +80,12 @@ npx supabase stop
    - **E-mail novo** → grava no banco (ou localStorage) e inicia  
    - **E-mail já usado** → **não bloqueia**; joga sem duplicar o registro  
 6. Admin: botão **ADMIN** → usuário `destart` / senha `destart` → `admin.html`  
-7. Celular: aparelho **deitado**; controles no canvas (analógico + PULO / TIRO)
+7. Celular: aparelho **deitado**; controles no canvas (analógico + PULO / TIRO)  
+8. Joystick/gamepad: conectar no PC/navegador e usar no jogo
 
-### Controles (teste no PC)
+### Controles
+
+#### PC (teclado)
 
 | Tecla | Ação |
 |-------|------|
@@ -91,6 +94,23 @@ npx supabase stop
 | Z | Atacar |
 | P / Esc | Pausar |
 | digitar `god` | Liga/desliga god permanente (cheat) |
+
+#### Celular
+
+| Controle | Ação |
+|----------|------|
+| Analógico (esquerda) | Andar |
+| PULO | Pular (×2 no ar) |
+| TIRO | Atacar |
+
+#### Joystick / gamepad
+
+| Controle | Ação |
+|----------|------|
+| Analógico esquerdo / D-pad | Andar |
+| A (botão sul) | Pular (×2 no ar) |
+| X / B | Atacar |
+| Start / Options | Pausar / continuar |
 
 Blocos `?`: bater de baixo ou atirar → cai **escudo GOD 5s**.
 

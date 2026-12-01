@@ -139,6 +139,9 @@
         ? playerData.pele
         : "branco";
     this.keys = Object.create(null);
+    this.pad = { left: false, right: false, jump: false, attack: false };
+    this._padPauseHeld = false;
+    this._gamepadConnected = false;
     this.paused = false;
     this.ended = false;
     this.won = false;
@@ -540,6 +543,67 @@
     if (k === "z" || k === "Z" || k === "x" || k === "Control") this.keys.attack = down;
   };
 
+  /** Joystick / gamepad (API padrão: Xbox, DualSense via Chromium, etc.) */
+  Game.prototype.pollGamepad = function () {
+    const pad = this.pad;
+    pad.left = pad.right = pad.jump = pad.attack = false;
+    if (!navigator.getGamepads) return;
+
+    const pads = navigator.getGamepads();
+    let gp = null;
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i]) {
+        gp = pads[i];
+        break;
+      }
+    }
+    if (!gp) {
+      this._padPauseHeld = false;
+      return;
+    }
+
+    if (!this._gamepadConnected) {
+      this._gamepadConnected = true;
+      this.eventText = "JOYSTICK CONECTADO!";
+      this.eventTimer = 100;
+    }
+
+    const btns = gp.buttons || [];
+    const axes = gp.axes || [];
+    const pressed = (i) => !!(btns[i] && (btns[i].pressed || btns[i].value > 0.45));
+    const axisX = axes[0] != null ? axes[0] : 0;
+    const dead = 0.32;
+
+    if (axisX < -dead || pressed(14)) pad.left = true;
+    if (axisX > dead || pressed(15)) pad.right = true;
+    // A / Cross / South = pulo; também eixo cima / D-pad up
+    if (pressed(0) || pressed(12) || (axes[1] != null && axes[1] < -0.55)) {
+      pad.jump = true;
+    }
+    // B / X / East / West = atacar
+    if (pressed(1) || pressed(2) || pressed(5) || pressed(7)) {
+      pad.attack = true;
+    }
+
+    // Start / Options = pausa (borda de subida)
+    const pauseNow = pressed(9) || pressed(8);
+    if (pauseNow && !this._padPauseHeld && !this.ended && this.onPauseRequest) {
+      this.onPauseRequest();
+    }
+    this._padPauseHeld = pauseNow;
+  };
+
+  Game.prototype.readInput = function () {
+    this.pollGamepad();
+    // Touch já escreve em this.keys; teclado + joystick se combinam
+    return {
+      left: !!(this.keys.left || this.pad.left),
+      right: !!(this.keys.right || this.pad.right),
+      jump: !!(this.keys.jump || this.pad.jump),
+      attack: !!(this.keys.attack || this.pad.attack),
+    };
+  };
+
   function wantsTouchPads() {
     try {
       if (window.matchMedia("(pointer: coarse)").matches) return true;
@@ -907,6 +971,7 @@
       this.update(dt / 16.67);
       this.draw();
     } else if (this.paused) {
+      this.pollGamepad(); // Start/Options para despausar
       this.draw();
     }
     this._raf = requestAnimationFrame(this._boundLoop);
@@ -955,12 +1020,13 @@
     this.updateBossCountdown();
 
     const p = this.player;
+    const input = this.readInput();
     let ax = 0;
-    if (this.keys.left) {
+    if (input.left) {
       ax = -MOVE;
       p.facing = -1;
     }
-    if (this.keys.right) {
+    if (input.right) {
       ax = MOVE;
       p.facing = 1;
     }
@@ -971,8 +1037,8 @@
       if (Math.abs(p.vx) < 0.1) p.vx = 0;
     }
 
-    // Pulo + duplo pulo (só no instante em que a tecla é pressionada)
-    if (this.keys.jump && !this._jumpHeld) {
+    // Pulo + duplo pulo (só no instante em que a tecla/botão é pressionada)
+    if (input.jump && !this._jumpHeld) {
       if (p.onGround) {
         p.vy = JUMP;
         p.onGround = false;
@@ -986,9 +1052,9 @@
         this.burst(p.x + p.w / 2, p.y + p.h, "#9fe7eb");
       }
     }
-    this._jumpHeld = !!this.keys.jump;
+    this._jumpHeld = !!input.jump;
 
-    if (this.keys.attack && this.attackCooldown <= 0) {
+    if (input.attack && this.attackCooldown <= 0) {
       p.attacking = 18;
       p.shootFrame = 0;
       this.attackCooldown = 26;
@@ -1695,15 +1761,18 @@
       ctx.textAlign = "left";
     }
 
-    // Controles: pads no canvas (mobile) ou dica de teclado (desktop)
+    // Controles: pads no canvas (mobile) ou dica teclado/joystick (desktop)
     if (this.touchPads) {
       this.drawTouchPads(ctx);
     } else {
+      const tip = this._gamepadConnected
+        ? "ANALÓGICO ANDAR  A PULAR×2  X/B ATACAR  START PAUSA"
+        : "←→ ANDAR  ESPAÇO PULAR×2  Z ATACAR  ·  JOYSTICK OK";
       ctx.fillStyle = "rgba(0,0,0,.35)";
-      ctx.fillRect(8, H - 28, 280, 20);
+      ctx.fillRect(8, H - 28, Math.min(W - 16, tip.length * 7.2 + 20), 20);
       ctx.fillStyle = "#fff";
       ctx.font = "8px 'Press Start 2P', monospace";
-      ctx.fillText("←→ ANDAR  ESPAÇO PULAR×2  Z ATACAR", 14, H - 14);
+      ctx.fillText(tip, 14, H - 14);
     }
 
     if (this.godMode || this.shieldTimer > 0) {
