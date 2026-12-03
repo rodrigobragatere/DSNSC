@@ -883,12 +883,12 @@ body {
 
 .win-title {
   font-family: var(--pixel);
-  font-size: clamp(.55rem, 2.4vw, .78rem) !important;
+  font-size: clamp(.5rem, 2.2vw, .72rem) !important;
   line-height: 1.55 !important;
   color: var(--navy) !important;
   margin: 0;
   z-index: 2;
-  max-width: 22ch;
+  max-width: 28ch;
 }
 
 .bolsa-badge {

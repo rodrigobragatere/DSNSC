@@ -1505,7 +1505,7 @@
       won: true,
       score: this.score,
       items: this.items,
-      msg: "Você conseguiu um desconto na Unifeso!!!!! 50% de bolsa — não acumulável.",
+      msg: "Você já está pronto para começar a nova fase! 50% de bolsa — não acumulável.",
     };
   };
 
