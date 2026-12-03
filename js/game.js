@@ -1505,7 +1505,7 @@
       won: true,
       score: this.score,
       items: this.items,
-      msg: "Você já está pronto para começar a nova fase! 50% de bolsa — não acumulável.",
+      msg: "Você já está pronto para começar a sua nova fase! 50% de bolsa — não acumulável.",
     };
   };
 
