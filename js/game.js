@@ -203,7 +203,7 @@
       img.onload = () => {
         this.enemySprites[en.name] = img;
       };
-      img.src = en.sprite + (en.sprite.indexOf("?") >= 0 ? "&" : "?") + "v=1";
+          img.src = en.sprite + (en.sprite.indexOf("?") >= 0 ? "&" : "?") + "v=13";
     });
   };
 
@@ -220,7 +220,7 @@
     img.onload = () => {
       this.shotSprite = img;
     };
-    img.src = "assets/items/tiro.png?v=1";
+    img.src = "assets/items/tiro.png?v=2";
   };
 
   Game.prototype.loadHazardSprite = function () {
@@ -369,11 +369,14 @@
         } else if (ch === "E") {
           const proto = enemyPool[enemyIdx % enemyPool.length];
           enemyIdx++;
+          const dir = Math.random() > 0.5 ? 1 : -1;
           this.enemies.push({
             ...proto,
             x: x + 4,
             y: y + (TILE - proto.h),
-            vx: proto.speed * (Math.random() > 0.5 ? 1 : -1),
+            vx: proto.speed * dir,
+            facing: dir,
+            anim: Math.random() * 6,
             alive: true,
             flash: 0,
             isBoss: false,
@@ -393,6 +396,8 @@
             y: y + (TILE - bh),
             vx: 0,
             _vxReady: bossVx,
+            facing: Math.sign(bossVx) || 1,
+            anim: 0,
             alive: true,
             active: false,
             flash: 0,
@@ -1059,10 +1064,10 @@
       p.shootFrame = 0;
       this.attackCooldown = 26;
       this.projectiles.push({
-        x: p.facing > 0 ? p.x + p.w - 4 : p.x - 22,
-        y: p.y + 20,
-        w: 22,
-        h: 10,
+        x: p.facing > 0 ? p.x + p.w - 4 : p.x - 36,
+        y: p.y + 18,
+        w: 36,
+        h: 14,
         vx: p.facing * 7.5,
         life: 55,
         fromPlayer: true,
@@ -1153,6 +1158,8 @@
         ) {
           e.vx *= -1;
         }
+        if (e.vx) e.facing = Math.sign(e.vx);
+        e.anim = (e.anim || 0) + 0.18 * scale;
       }
 
       if (!this.isShielded() && this.invuln <= 0 && rects(p, e)) {
@@ -1380,8 +1387,9 @@
       e.vx = -Math.abs(e.vx);
     }
 
-    // Olha para o jogador
+    // Olha para o jogador + anima spritesheet
     e.facing = dir;
+    e.anim = (e.anim || 0) + 0.14 * scale;
 
     // Atira periodicamente quando o jogador está perto
     e.shootCd = (e.shootCd || 0) - scale;
@@ -1693,31 +1701,68 @@
 
     ctx.restore();
 
-    // Contagem regressiva do boss (3 · 2 · 1) — tela cheia, como antes
+    // Contagem regressiva do boss (3 · 2 · 1) — tela cheia + imagem do tema
     if (this.bossCountdown > 0) {
       const sec = Math.max(1, Math.ceil(this.bossCountdown / 60));
       const pulse = 1 + 0.08 * Math.sin(this.frame * 0.35);
+      const bname = (this.boss && this.boss.name ? this.boss.name : "VILÃO").toUpperCase();
+      const spr =
+        (this.boss && this.enemySprites && this.enemySprites[this.boss.name]) ||
+        null;
+
       ctx.save();
-      ctx.fillStyle = "rgba(0,0,0,.45)";
+      ctx.fillStyle = "rgba(0,0,0,.55)";
       ctx.fillRect(0, 0, W, H);
       ctx.textAlign = "center";
+
       ctx.fillStyle = "#fff";
       ctx.font = "14px 'Press Start 2P', monospace";
-      ctx.fillText("BOSS EM", W / 2, H * 0.32);
+      ctx.fillText("BOSS EM", W / 2, H * 0.14);
+
+      // Imagem do boss do tema (Saúde=Vírus, Humanas=Corrupção, Exatas=Stack Overflow, EaD=Prazo)
+      const imgSize = Math.min(168, Math.floor(H * 0.34));
+      const imgY = H * 0.2;
+      if (spr && spr.complete && spr.naturalWidth) {
+        ctx.save();
+        ctx.translate(W / 2, imgY + imgSize / 2);
+        ctx.scale(pulse, pulse);
+        ctx.imageSmoothingEnabled = true;
+        const b = this.boss;
+        const cols = (b && b.sheetCols) || 0;
+        const rows = (b && b.sheetRows) || 0;
+        if (cols > 0 && rows > 0) {
+          const fw = Math.floor(spr.naturalWidth / cols);
+          const fh = Math.floor(spr.naturalHeight / rows);
+          const row = (b && b.walkRow) || 0;
+          ctx.drawImage(spr, 0, row * fh, fw, fh, -imgSize / 2, -imgSize / 2, imgSize, imgSize);
+        } else {
+          ctx.drawImage(spr, -imgSize / 2, -imgSize / 2, imgSize, imgSize);
+        }
+        ctx.restore();
+      } else {
+        ctx.fillStyle = (this.boss && this.boss.color) || this.theme.accent || "#e74c3c";
+        ctx.fillRect(W / 2 - imgSize / 2, imgY, imgSize, imgSize);
+      }
+
       ctx.save();
-      ctx.translate(W / 2, H * 0.5);
+      ctx.translate(W / 2, imgY + imgSize + 56);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = this.theme.accent || "#e74c3c";
       ctx.strokeStyle = "#000";
       ctx.lineWidth = 6;
-      ctx.font = "72px 'Press Start 2P', monospace";
+      ctx.font = "64px 'Press Start 2P', monospace";
       ctx.strokeText(String(sec), 0, 0);
       ctx.fillText(String(sec), 0, 0);
       ctx.restore();
+
       ctx.fillStyle = "#f4c542";
+      ctx.font = "11px 'Press Start 2P', monospace";
+      ctx.fillText(bname.slice(0, 18), W / 2, imgY + imgSize + 92);
+
+      ctx.fillStyle = "#fff";
       ctx.font = "10px 'Press Start 2P', monospace";
-      const bname = (this.boss && this.boss.name ? this.boss.name : "VILÃO").toUpperCase();
-      ctx.fillText(bname.slice(0, 18), W / 2, H * 0.68);
+      ctx.fillText("vou te derrotar!!!!!", W / 2, imgY + imgSize + 118);
+
       ctx.textAlign = "left";
       ctx.restore();
     }
@@ -1926,25 +1971,51 @@
     const faceLeft = (e.facing != null ? e.facing : Math.sign(e.vx || 1)) < 0;
 
     if (spr && spr.complete && spr.naturalWidth) {
-      const pad = e.isBoss ? 16 : 8;
+      const pad = e.isBoss ? 16 : 10;
       const drawW = e.w + pad;
       const drawH = e.h + pad;
       const dx = e.x + (e.w - drawW) / 2;
       const dy = e.y + e.h - drawH;
+      const cols = e.sheetCols || 0;
+      const rows = e.sheetRows || 0;
+      const isSheet = cols > 0 && rows > 0;
+
       ctx.save();
       if (flash) ctx.globalAlpha = 0.45;
       ctx.imageSmoothingEnabled = true;
-      if (faceLeft) {
+
+      if (isSheet) {
+        const fw = Math.floor(spr.naturalWidth / cols);
+        const fh = Math.floor(spr.naturalHeight / rows);
+        const walkFrames = e.walkFrames || cols;
+        const fi = Math.floor(e.anim || 0) % walkFrames;
+        let row = e.walkRow || 0;
+        let flip = faceLeft;
+        if (faceLeft && e.walkRowLeft != null) {
+          row = e.walkRowLeft;
+          flip = false;
+        }
+        const sx = fi * fw;
+        const sy = row * fh;
+        if (flip) {
+          ctx.translate(dx + drawW, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(spr, sx, sy, fw, fh, 0, 0, drawW, drawH);
+        } else {
+          ctx.drawImage(spr, sx, sy, fw, fh, dx, dy, drawW, drawH);
+        }
+      } else if (faceLeft) {
         ctx.translate(dx + drawW, dy);
         ctx.scale(-1, 1);
         ctx.drawImage(spr, 0, 0, drawW, drawH);
       } else {
         ctx.drawImage(spr, dx, dy, drawW, drawH);
       }
+
       ctx.restore();
       ctx.fillStyle = e.isBoss ? "rgba(192,57,43,.9)" : "rgba(26,58,92,.75)";
       ctx.font = e.isBoss ? "9px 'Press Start 2P', monospace" : "7px 'Press Start 2P', monospace";
-      const label = (e.isBoss ? "BOSS " : "") + e.name.slice(0, e.isBoss ? 12 : 8);
+      const label = (e.isBoss ? "BOSS " : "") + e.name.slice(0, e.isBoss ? 12 : 10);
       ctx.fillText(label, e.x - 2, e.y - 6);
       return;
     }
@@ -2084,22 +2155,20 @@
         ctx.fillRect(cx - 2, cy - 2, 2, 2);
         return;
       }
-      // Projétil do herói = lápis
+      // Projétil do herói = lápis (folha: [direita, esquerda])
       const spr = this.shotSprite;
-      const drawW = 28;
-      const drawH = 14;
+      const drawW = 40;
+      const drawH = 16;
       const dx = pr.x + (pr.w - drawW) / 2;
       const dy = pr.y + (pr.h - drawH) / 2;
       if (spr && spr.complete && spr.naturalWidth) {
+        const cols = 2;
+        const fw = Math.floor(spr.naturalWidth / cols);
+        const fh = spr.naturalHeight;
+        const fi = pr.vx < 0 ? 1 : 0;
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        if (pr.vx < 0) {
-          ctx.translate(dx + drawW, dy);
-          ctx.scale(-1, 1);
-          ctx.drawImage(spr, 0, 0, drawW, drawH);
-        } else {
-          ctx.drawImage(spr, dx, dy, drawW, drawH);
-        }
+        ctx.drawImage(spr, fi * fw, 0, fw, fh, dx, dy, drawW, drawH);
         ctx.restore();
         ctx.imageSmoothingEnabled = false;
       } else {

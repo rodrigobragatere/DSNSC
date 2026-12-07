@@ -193,14 +193,17 @@ Admin online: https://destart.vercel.app/admin.html
 |------------|------|
 | Vestibulando / Vestibulanda | branco · pardo · negro (`assets/sprites/skins/`) |
 
-### Vilões / bosses (por tema)
+### Vilões (todas as áreas)
 
-- **Saúde** — Vírus (boss), Cárie, Ruído, Câncer  
-- **Humanas** — Processo, Corrupção (boss), Fissura, Réu Contumaz  
-- **Exatas** — Bug, Malware, 404, Stack Overflow (boss)  
-- **EaD** — Procrastinação, Wi‑Fi Caiu, Prazo (boss), Distração  
+Reprovada · Medo · Cansaço · Preguiça · Distração  
+(`assets/enemies/*-sheet.png`)
 
-Sprites em `assets/enemies/`.
+### Bosses (por tema)
+
+- **Saúde** — Vírus  
+- **Humanas** — Corrupção  
+- **Exatas** — Stack Overflow  
+- **EaD** — Prazo
 
 ### Obstáculos / itens
 
