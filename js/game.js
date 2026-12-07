@@ -190,7 +190,7 @@
     img.onload = () => {
       this.bgImg = img;
     };
-    img.src = src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=7";
+    img.src = src + (src.indexOf("?") >= 0 ? "&" : "?") + "v=12";
   };
 
   Game.prototype.loadEnemySprites = function () {
@@ -227,8 +227,11 @@
     const img = new Image();
     img.onload = () => {
       this.hazardSprite = img;
+      // Spritesheet do fogo animado (GIF convertido)
+      this.hazardSheetCols = 9;
+      this.hazardSheetRows = 1;
     };
-    img.src = "assets/obstacles/espinhos.png?v=1";
+    img.src = "assets/obstacles/espinhos-sheet.png?v=2";
   };
 
   Game.prototype.loadFlagSprite = function () {
@@ -245,36 +248,49 @@
    * - tile horizontal sem buracos
    * - leve transparência sem perder nitidez da arte
    */
+  Game.prototype.getUiBands = function (H) {
+    const groundTop = (this.mapH - 2) * TILE;
+    // Tarja verde Feso abaixo do chão (mesma cor do título)
+    const footH = 44;
+    const groundBottom = groundTop + TILE;
+    // Sobe o mundo para o chão ficar acima da tarja de controles
+    const shiftY = H - footH - groundBottom;
+    const footY = H - footH;
+    const viewH = footY;
+    return { headH: 0, footH, footY, groundTop, groundBottom, shiftY, viewH };
+  };
+
   Game.prototype.drawContinuousBackground = function (ctx, W, H, cam) {
     const img = this.bgImg;
     const t = this.theme;
-    const fesoTop = t.skyTop || "#007864";
-    const fesoBot = t.skyBottom || "#005c4c";
+    const bands = this.getUiBands(H);
+    this._uiBands = bands;
+    const shiftY = bands.shiftY;
+    const groundScreen = bands.groundTop + shiftY;
 
-    // Base verde Feso (cabeçalho/rodapé do canvas)
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, fesoTop);
-    g.addColorStop(1, fesoBot);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    // Céu só na área de jogo (acima do chão)
+    ctx.fillStyle = "#6EC8F0";
+    ctx.fillRect(0, 0, W, bands.viewH);
 
     if (img && img.complete && img.naturalWidth) {
       const iw = img.naturalWidth;
       const ih = img.naturalHeight;
-      const scale = Math.max(W / iw, H / ih) * 1.02;
+      // Preenche toda a área até o chão verde (cover + base no chão)
+      const targetH = Math.max(1, groundScreen);
+      const scale = Math.max(W / iw, targetH / ih);
       const drawW = Math.ceil(iw * scale);
       const drawH = Math.ceil(ih * scale);
-      const y = Math.floor((H - drawH) / 2);
+      const y = Math.floor(groundScreen - drawH);
 
       const parallax = t.bgParallax != null ? t.bgParallax : 0.85;
-      const alpha = t.bgAlpha != null ? t.bgAlpha : 0.82;
+      const alpha = t.bgAlpha != null ? t.bgAlpha : 1;
       const step = drawW;
       const scroll = cam * parallax;
       const startX = -(((scroll % step) + step) % step);
 
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0, 0, W, H);
+      ctx.rect(0, 0, W, bands.viewH);
       ctx.clip();
 
       ctx.globalAlpha = alpha;
@@ -287,13 +303,9 @@
       ctx.restore();
     }
 
-    // Faixas verdes Feso no topo e na base (áreas do céu azul)
-    const headH = Math.max(56, Math.floor(H * 0.13));
-    const footH = Math.max(48, Math.floor(H * 0.1));
-    ctx.fillStyle = fesoTop;
-    ctx.fillRect(0, 0, W, headH);
-    ctx.fillStyle = fesoBot;
-    ctx.fillRect(0, H - footH, W, footH);
+    // Tarja verde Feso (igual ao título) — controles abaixo do chão
+    ctx.fillStyle = "#007864";
+    ctx.fillRect(0, bands.footY, W, bands.footH);
   };
 
   Game.prototype.resetLevel = function () {
@@ -306,6 +318,7 @@
     this.enemies = [];
     this.collectibles = [];
     this.hazards = [];
+    this.lavaPits = [];
     this.flag = null;
     this.boss = null;
     this.bossDefeated = false;
@@ -366,24 +379,34 @@
         } else if (ch === "?") {
           this.platforms.push({ x, y, w: TILE, h: TILE, solid: true, type: "mystery", hit: false });
         } else if (ch === "^") {
-          // Faixa de espinhos de fogo (sprite larga)
-          const hw = 88;
-          const hh = 36;
+          // Faixa de fogo animado (GIF → sheet)
+          const hw = 96;
+          const hh = 40;
           this.hazards.push({
             x: x + (TILE - hw) / 2,
-            y: y + TILE - hh,
+            y: y + TILE - hh + 4,
             w: hw,
             h: hh,
           });
         } else if (ch === "E") {
           const proto = enemyPool[enemyIdx % enemyPool.length];
           enemyIdx++;
-          const dir = Math.random() > 0.5 ? 1 : -1;
+          const dir = proto.preferLeft ? -1 : Math.random() > 0.5 ? 1 : -1;
+          const groundY = (this.mapH - 2) * TILE;
+          // Medo: faixa de voo do chão até acima das plataformas (g-5)
+          const flyMax = groundY - proto.h - 6;
+          const flyMin = groundY - TILE * 5.5 - proto.h;
+          const baseY = proto.fly ? (flyMin + flyMax) / 2 : y + (TILE - proto.h);
           this.enemies.push({
             ...proto,
             x: x + 4,
-            y: y + (TILE - proto.h),
+            y: baseY,
+            homeY: baseY,
+            flyMin: flyMin,
+            flyMax: flyMax,
             vx: proto.speed * dir,
+            vy: 0,
+            zigPhase: Math.random() * Math.PI * 2,
             facing: dir,
             anim: Math.random() * 6,
             alive: true,
@@ -443,6 +466,32 @@
             pickable: true,
           });
         }
+      }
+    }
+
+    // Fossos = lava (espaço azul da queda)
+    this.lavaPits = [];
+    const gRow = this.mapH - 2;
+    const bRow = this.mapH - 1;
+    let col = 0;
+    while (col < this.mapW) {
+      if (this.map[gRow][col] === "." && this.map[bRow][col] === ".") {
+        const start = col;
+        while (
+          col < this.mapW &&
+          this.map[gRow][col] === "." &&
+          this.map[bRow][col] === "."
+        ) {
+          col++;
+        }
+        this.lavaPits.push({
+          x: start * TILE,
+          y: gRow * TILE,
+          w: (col - start) * TILE,
+          h: TILE * 2,
+        });
+      } else {
+        col++;
       }
     }
 
@@ -1152,13 +1201,40 @@
       // Boss só age depois do countdown
       if (e.isBoss && !e.active) return;
       if (e.flash > 0) e.flash--;
-      e.vy = (e.vy || 0) + GRAVITY * 0.9 * scale;
-      this.moveEnemy(e, e.vx * scale, 0);
-      this.moveEnemy(e, 0, (e.vy || 0) * scale);
 
       if (e.isBoss) {
+        e.vy = (e.vy || 0) + GRAVITY * 0.9 * scale;
+        this.moveEnemy(e, e.vx * scale, 0);
+        this.moveEnemy(e, 0, (e.vy || 0) * scale);
         this.updateBoss(e, p, scale);
+      } else if (e.fly && e.zigzag) {
+        // Medo: voa em zigue-zague (direita→esquerda), do chão até acima das plataformas
+        e.zigPhase = (e.zigPhase || 0) + (e.zigzagSpeed || 0.07) * scale;
+        const yMin = e.flyMin != null ? e.flyMin : 80;
+        const yMax = e.flyMax != null ? e.flyMax : this.worldH - TILE * 3;
+        const mid = (yMin + yMax) / 2;
+        const amp = (yMax - yMin) / 2;
+        const targetY = mid + Math.sin(e.zigPhase) * amp;
+        e.vy = (targetY - e.y) * 0.28;
+        // Mantém tendência da direita para a esquerda
+        if (Math.abs(e.vx) < 0.2) e.vx = -(e.speed || 1.65);
+        this.moveEnemy(e, e.vx * scale, 0);
+        e.y += e.vy * scale;
+        if (e.y < yMin) e.y = yMin;
+        if (e.y > yMax) e.y = yMax;
+        if (
+          this.solidAt(e.x + (e.vx > 0 ? e.w + 1 : -1), e.y + e.h * 0.45, "full") ||
+          e.x < 8 ||
+          e.x + e.w > this.worldW - 8
+        ) {
+          e.vx *= -1;
+        }
+        if (e.vx) e.facing = Math.sign(e.vx);
+        e.anim = (e.anim || 0) + 0.24 * scale;
       } else {
+        e.vy = (e.vy || 0) + GRAVITY * 0.9 * scale;
+        this.moveEnemy(e, e.vx * scale, 0);
+        this.moveEnemy(e, 0, (e.vy || 0) * scale);
         const footX = e.vx > 0 ? e.x + e.w + 2 : e.x - 2;
         const footY = e.y + e.h + 2;
         if (
@@ -1201,6 +1277,11 @@
     // Espinhos
     this.hazards.forEach((h) => {
       if (!this.isShielded() && this.invuln <= 0 && rects(p, h)) this.hurt();
+    });
+
+    // Lava nos fossos
+    (this.lavaPits || []).forEach((lp) => {
+      if (!this.isShielded() && this.invuln <= 0 && rects(p, lp)) this.hurt(true);
     });
 
     // Power-ups (escudo que cai do ?)
@@ -1549,31 +1630,35 @@
     const cam = this.cameraX;
     const t = this.theme;
 
-    // Fundo do tema (imagem contínua + faixas verdes Feso)
+    // Fundo do tema (imagem contínua até o chão + tarja Feso embaixo)
     if (t.bgImage && t.bgContinuous) {
       this.drawContinuousBackground(ctx, W, H, cam);
     } else {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, t.skyTop || "#007864");
-      g.addColorStop(1, t.skyBottom || "#005c4c");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      const bands = this.getUiBands(H);
+      this._uiBands = bands;
+      ctx.fillStyle = "#6EC8F0";
+      ctx.fillRect(0, 0, W, bands.viewH);
 
       ctx.save();
-      ctx.translate(-cam * 0.3, 0);
+      ctx.beginPath();
+      ctx.rect(0, 0, W, bands.viewH);
+      ctx.clip();
+      ctx.translate(-cam * 0.3, bands.shiftY);
       this.drawDecor(ctx, W + cam);
       ctx.restore();
 
-      const headH = Math.max(56, Math.floor(H * 0.13));
-      const footH = Math.max(48, Math.floor(H * 0.1));
-      ctx.fillStyle = t.skyTop || "#007864";
-      ctx.fillRect(0, 0, W, headH);
-      ctx.fillStyle = t.skyBottom || "#005c4c";
-      ctx.fillRect(0, H - footH, W, footH);
+      ctx.fillStyle = "#007864";
+      ctx.fillRect(0, bands.footY, W, bands.footH);
     }
 
+    const bands = this._uiBands || this.getUiBands(H);
+    this._uiBands = bands;
+
     ctx.save();
-    ctx.translate(-cam, 0);
+    ctx.beginPath();
+    ctx.rect(0, 0, W, bands.viewH);
+    ctx.clip();
+    ctx.translate(-cam, bands.shiftY);
 
     if (!(t.bgImage && t.bgContinuous)) {
       this.drawCampus(ctx, this.worldW - 280, 120);
@@ -1582,12 +1667,19 @@
     // Plataformas
     this.platforms.forEach((pl) => this.drawTile(ctx, pl));
 
-    // Espinhos (sprite de fogo / magma)
+    // Lava com fogo subindo nos fossos (antes azul)
+    (this.lavaPits || []).forEach((lp) => this.drawLavaPit(ctx, lp));
+
+    // Fogo animado (ex-espinhos)
     this.hazards.forEach((h) => {
       const spr = this.hazardSprite;
       if (spr && spr.complete && spr.naturalWidth) {
+        const cols = this.hazardSheetCols || 9;
+        const fw = Math.floor(spr.naturalWidth / cols);
+        const fh = spr.naturalHeight;
+        const frame = Math.floor((this.frame || 0) / 5) % cols;
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(spr, h.x, h.y, h.w, h.h);
+        ctx.drawImage(spr, frame * fw, 0, fw, fh, h.x, h.y, h.w, h.h);
         ctx.imageSmoothingEnabled = false;
       } else {
         ctx.fillStyle = "#c0392b";
@@ -1717,6 +1809,10 @@
 
     ctx.restore();
 
+    // Garante tarja Feso abaixo do chão (controles)
+    ctx.fillStyle = "#007864";
+    ctx.fillRect(0, bands.footY, W, bands.footH);
+
     // Contagem regressiva do boss (3 · 2 · 1) — tela cheia + imagem do tema
     if (this.bossCountdown > 0) {
       const sec = Math.max(1, Math.ceil(this.bossCountdown / 60));
@@ -1808,32 +1904,39 @@
       }
     }
 
-    // Event banner
+    // Event banner — abaixo do título HTML para não cortar o texto
     if (this.eventTimer > 0 && this.eventText && this.bossCountdown <= 0) {
+      const banY = 88;
+      const banH = 36;
       ctx.fillStyle = "rgba(26,58,92,.85)";
-      ctx.fillRect(W * 0.1, 48, W * 0.8, 36);
+      ctx.fillRect(W * 0.1, banY, W * 0.8, banH);
       ctx.strokeStyle = "#000";
       ctx.lineWidth = 3;
-      ctx.strokeRect(W * 0.1, 48, W * 0.8, 36);
+      ctx.strokeRect(W * 0.1, banY, W * 0.8, banH);
       ctx.fillStyle = "#fff";
       ctx.font = "10px 'Press Start 2P', monospace";
       ctx.textAlign = "center";
-      ctx.fillText(this.eventText.slice(0, 42), W / 2, 72);
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.eventText.slice(0, 42), W / 2, banY + banH / 2);
+      ctx.textBaseline = "alphabetic";
       ctx.textAlign = "left";
     }
 
-    // Controles: pads no canvas (mobile) ou dica teclado/joystick (desktop)
+    // Controles centralizados na tarja verde Feso (abaixo do chão)
+    const tipY = bands.footY + bands.footH / 2;
     if (this.touchPads) {
       this.drawTouchPads(ctx);
     } else {
       const tip = this._gamepadConnected
         ? "ANALÓGICO ANDAR  A PULAR×2  X/B ATACAR  START PAUSA"
         : "←→ ANDAR  ESPAÇO PULAR×2  Z ATACAR  ·  JOYSTICK OK";
-      ctx.fillStyle = "rgba(0,0,0,.35)";
-      ctx.fillRect(8, H - 28, Math.min(W - 16, tip.length * 7.2 + 20), 20);
+      ctx.save();
       ctx.fillStyle = "#fff";
       ctx.font = "8px 'Press Start 2P', monospace";
-      ctx.fillText(tip, 14, H - 14);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(tip, W / 2, tipY);
+      ctx.restore();
     }
 
     if (this.godMode || this.shieldTimer > 0) {
@@ -1844,10 +1947,13 @@
       ctx.fillStyle = this.godMode
         ? "rgba(231,76,60,.95)"
         : "rgba(244,197,66,.92)";
-      ctx.fillRect(W - bw - 8, H - 28, bw, 20);
+      ctx.fillRect(W - bw - 8, tipY - 10, bw, 20);
       ctx.fillStyle = this.godMode ? "#fff" : "#1a3a5c";
       ctx.font = "8px 'Press Start 2P', monospace";
-      ctx.fillText(label, W - bw, H - 14);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, W - bw, tipY);
+      ctx.textBaseline = "alphabetic";
     }
   };
 
@@ -1918,6 +2024,81 @@
     ctx.fillStyle = "#fff";
     ctx.font = "8px 'Press Start 2P', monospace";
     ctx.fillText("UNIFESO", x + 40, y - 8);
+  };
+
+  Game.prototype.drawLavaPit = function (ctx, pit) {
+    const t = this.frame || 0;
+    const x = pit.x;
+    const y = pit.y;
+    const w = pit.w;
+    const h = pit.h;
+
+    // Poço escuro
+    ctx.fillStyle = "#1a0500";
+    ctx.fillRect(x, y, w, h);
+
+    // Magma profundo
+    ctx.fillStyle = "#7a1000";
+    ctx.fillRect(x + 1, y + 10, w - 2, h - 10);
+    ctx.fillStyle = "#c0392b";
+    ctx.fillRect(x + 2, y + 18, w - 4, h - 18);
+    ctx.fillStyle = "#e74c3c";
+    ctx.fillRect(x + 3, y + Math.floor(h * 0.55), w - 6, h - Math.floor(h * 0.55) - 2);
+
+    // Superfície ondulante
+    for (let i = 0; i < w; i += 6) {
+      const wave = Math.sin((i + t * 4) * 0.22) * 3.5;
+      ctx.fillStyle = "#f39c12";
+      ctx.fillRect(x + i, y + 6 + wave, 6, 8);
+      ctx.fillStyle = "#f1c40f";
+      ctx.fillRect(x + i + 1, y + 4 + wave, 4, 4);
+      ctx.fillStyle = "#ffeaa7";
+      if ((i / 6 + Math.floor(t / 8)) % 3 === 0) {
+        ctx.fillRect(x + i + 2, y + 3 + wave, 2, 2);
+      }
+    }
+
+    // Fogo subindo
+    const flames = Math.max(3, Math.floor(w / 10));
+    for (let i = 0; i < flames; i++) {
+      const phase = (t * 0.55 + i * 11) % 48;
+      const rise = phase * 1.15;
+      const fx = x + 4 + ((i * 13 + Math.sin(t * 0.12 + i) * 4) % Math.max(8, w - 12));
+      const fy = y + 14 - rise;
+      const fh = 12 + Math.sin(t * 0.35 + i) * 5;
+      const fw = 5 + (i % 3);
+      const alpha = Math.max(0, 1 - phase / 48);
+      if (alpha <= 0.05 || fy + fh < y - 30) continue;
+
+      ctx.globalAlpha = alpha;
+      // núcleo amarelo
+      ctx.fillStyle = "#ffe566";
+      ctx.beginPath();
+      ctx.moveTo(fx + fw / 2, fy);
+      ctx.lineTo(fx + fw + 2, fy + fh);
+      ctx.lineTo(fx - 2, fy + fh);
+      ctx.closePath();
+      ctx.fill();
+      // borda laranja/vermelha
+      ctx.fillStyle = i % 2 === 0 ? "#ff6b35" : "#e74c3c";
+      ctx.beginPath();
+      ctx.moveTo(fx + fw / 2, fy + 3);
+      ctx.lineTo(fx + fw, fy + fh);
+      ctx.lineTo(fx, fy + fh);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Brasas
+    for (let i = 0; i < 5; i++) {
+      const px = x + ((t * 2 + i * 17) % Math.max(4, w - 4));
+      const py = y + 8 + ((t * 3 + i * 9) % Math.max(8, h - 12));
+      ctx.fillStyle = i % 2 ? "#ffcc66" : "#ff9f43";
+      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 0.4 + i);
+      ctx.fillRect(px, py, 2, 2);
+    }
+    ctx.globalAlpha = 1;
   };
 
   Game.prototype.drawTile = function (ctx, pl) {
