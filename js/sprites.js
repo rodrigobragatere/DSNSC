@@ -1,7 +1,7 @@
 /** Folhas Vestibulando / Vestibulanda (sprites limpos 64x64) + tons de pele */
 (function (global) {
   const FS = 128; // atlas 2x — mais nítido em HiDPI
-  const VER = "10"; // cache-bust ao trocar arte / skins
+  const VER = "11"; // cache-bust ao trocar arte / skins
   const SKINS = ["branco", "pardo", "negro"];
 
   const HEROES = {

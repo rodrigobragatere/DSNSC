@@ -18,6 +18,8 @@
 </head>
 <body>
   <audio id="bg-music" src="assets/audio/de-o-start.mp3" loop preload="auto" playsinline></audio>
+  <!-- Chuva de cursos no fundo (login + jogo) -->
+  <div id="course-rain" class="course-rain" aria-hidden="true"></div>
   <div class="audio-dock" id="audio-dock" title="Música">
     <button type="button" id="btn-audio-toggle" class="btn-audio" aria-label="Ligar ou mutar música">ON</button>
     <label class="audio-vol-label" for="audio-volume">
@@ -35,7 +37,6 @@
 
   <!-- TELA INICIAL / CADASTRO -->
   <section id="screen-login" class="screen active">
-    <div id="course-rain" class="course-rain" aria-hidden="true"></div>
     <div class="login-card">
     <div class="login-shell">
     <header class="top-bar py-1 px-2 px-lg-0">

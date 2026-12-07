@@ -21,7 +21,7 @@
   position: fixed;
   right: max(.75rem, env(safe-area-inset-right));
   bottom: max(.75rem, env(safe-area-inset-bottom));
-  z-index: 90;
+  z-index: 95;
   display: flex;
   align-items: center;
   gap: .45rem;
@@ -65,18 +65,19 @@ html, body {
   min-height: 100%;
   min-height: 100dvh;
   font-family: var(--ui);
-  background: var(--teal);
+  background: var(--brand-teal);
   color: var(--ink);
 }
 
 body {
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.18), transparent 50%),
-    radial-gradient(ellipse at 90% 80%, rgba(26,58,92,.25), transparent 45%),
-    linear-gradient(180deg, #4db5bb 0%, var(--teal) 40%, var(--teal-deep) 100%);
+    radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.16), transparent 50%),
+    radial-gradient(ellipse at 90% 80%, rgba(0, 0, 0, .18), transparent 45%),
+    linear-gradient(180deg, #009978 0%, var(--brand-teal) 42%, #005c4c 100%);
   overflow-x: hidden;
   padding-top: var(--safe-t);
   padding-bottom: var(--safe-b);
+  position: relative;
 }
 
 .screen { display: none; min-height: 100vh; min-height: 100dvh; }
@@ -90,13 +91,14 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   position: relative;
+  z-index: 1;
   overflow: hidden;
   background: transparent;
 }
 
-/* Chuva de nomes de cursos (branco) no fundo verde-claro */
+/* Chuva de nomes de cursos (branco) — fundo global (login + jogo) */
 .course-rain {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
@@ -615,6 +617,9 @@ body {
   display: flex;
   align-items: stretch;
   justify-content: center;
+  position: relative;
+  z-index: 1;
+  background: transparent;
 }
 
 .game-shell {
@@ -624,6 +629,8 @@ body {
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+  position: relative;
+  z-index: 1;
 }
 
 /* Título dentro do fundo do tema, borda superior do canvas */
@@ -725,7 +732,7 @@ body {
   width: 100%;
   height: auto;
   max-height: calc(100dvh - 120px);
-  background: #87ceeb;
+  background: var(--brand-teal);
   image-rendering: auto;
   touch-action: none;
   object-fit: contain;

@@ -248,43 +248,52 @@
   Game.prototype.drawContinuousBackground = function (ctx, W, H, cam) {
     const img = this.bgImg;
     const t = this.theme;
+    const fesoTop = t.skyTop || "#007864";
+    const fesoBot = t.skyBottom || "#005c4c";
 
-    // Base sólida (mantém contraste se a arte estiver translúcida)
+    // Base verde Feso (cabeçalho/rodapé do canvas)
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, t.skyTop || "#87CEEB");
-    g.addColorStop(1, t.skyBottom || "#5BA3D9");
+    g.addColorStop(0, fesoTop);
+    g.addColorStop(1, fesoBot);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    if (!img || !img.complete || !img.naturalWidth) return;
+    if (img && img.complete && img.naturalWidth) {
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const scale = Math.max(W / iw, H / ih) * 1.02;
+      const drawW = Math.ceil(iw * scale);
+      const drawH = Math.ceil(ih * scale);
+      const y = Math.floor((H - drawH) / 2);
 
-    const iw = img.naturalWidth;
-    const ih = img.naturalHeight;
-    const scale = Math.max(W / iw, H / ih) * 1.02;
-    const drawW = Math.ceil(iw * scale);
-    const drawH = Math.ceil(ih * scale);
-    const y = Math.floor((H - drawH) / 2);
+      const parallax = t.bgParallax != null ? t.bgParallax : 0.85;
+      const alpha = t.bgAlpha != null ? t.bgAlpha : 0.82;
+      const step = drawW;
+      const scroll = cam * parallax;
+      const startX = -(((scroll % step) + step) % step);
 
-    const parallax = t.bgParallax != null ? t.bgParallax : 0.85;
-    const alpha = t.bgAlpha != null ? t.bgAlpha : 0.82;
-    // Tile seamless (imagem já vem espelhada) — passo exato, sem overlap que “fantasma”
-    const step = drawW;
-    const scroll = cam * parallax;
-    let startX = -(((scroll % step) + step) % step);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.clip();
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, W, H);
-    ctx.clip();
-
-    ctx.globalAlpha = alpha;
-    ctx.imageSmoothingEnabled = true;
-    for (let x = Math.floor(startX) - 1; x < W + drawW; x += step) {
-      ctx.drawImage(img, 0, 0, iw, ih, x, y, drawW, drawH);
+      ctx.globalAlpha = alpha;
+      ctx.imageSmoothingEnabled = true;
+      for (let x = Math.floor(startX) - 1; x < W + drawW; x += step) {
+        ctx.drawImage(img, 0, 0, iw, ih, x, y, drawW, drawH);
+      }
+      ctx.globalAlpha = 1;
+      ctx.imageSmoothingEnabled = false;
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
-    ctx.imageSmoothingEnabled = false;
-    ctx.restore();
+
+    // Faixas verdes Feso no topo e na base (áreas do céu azul)
+    const headH = Math.max(56, Math.floor(H * 0.13));
+    const footH = Math.max(48, Math.floor(H * 0.1));
+    ctx.fillStyle = fesoTop;
+    ctx.fillRect(0, 0, W, headH);
+    ctx.fillStyle = fesoBot;
+    ctx.fillRect(0, H - footH, W, footH);
   };
 
   Game.prototype.resetLevel = function () {
@@ -1540,13 +1549,13 @@
     const cam = this.cameraX;
     const t = this.theme;
 
-    // Fundo do tema (Saúde = imagem contínua)
+    // Fundo do tema (imagem contínua + faixas verdes Feso)
     if (t.bgImage && t.bgContinuous) {
       this.drawContinuousBackground(ctx, W, H, cam);
     } else {
       const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, t.skyTop);
-      g.addColorStop(1, t.skyBottom);
+      g.addColorStop(0, t.skyTop || "#007864");
+      g.addColorStop(1, t.skyBottom || "#005c4c");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
 
@@ -1554,6 +1563,13 @@
       ctx.translate(-cam * 0.3, 0);
       this.drawDecor(ctx, W + cam);
       ctx.restore();
+
+      const headH = Math.max(56, Math.floor(H * 0.13));
+      const footH = Math.max(48, Math.floor(H * 0.1));
+      ctx.fillStyle = t.skyTop || "#007864";
+      ctx.fillRect(0, 0, W, headH);
+      ctx.fillStyle = t.skyBottom || "#005c4c";
+      ctx.fillRect(0, H - footH, W, footH);
     }
 
     ctx.save();
