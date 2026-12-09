@@ -62,7 +62,9 @@ async function readBlobJson(url) {
       Authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN,
     },
   });
-  if (!r.ok) return null;
+  if (!r.ok) {
+    throw new Error("Falha ao ler um cadastro salvo no Blob (" + r.status + ").");
+  }
   return r.json();
 }
 

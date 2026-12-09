@@ -478,25 +478,19 @@
     }
 
     try {
-      // Cadastro em segundo plano — não atrasa a abertura do jogo
+      // Aguarda o servidor para não iniciar como se o cadastro tivesse sido salvo.
       if (window.DsnscLeads) {
-        window.DsnscLeads.saveCadastro(data)
-          .then((result) => {
-            if (!result) return;
-            if (result.duplicate) {
-              console.info("[DSNSC] E-mail já cadastrado — sem novo insert.");
-            }
-            if (result.offline) {
-              console.warn(
-                "[DSNSC] Banco remoto indisponível; cadastro no aparelho.",
-                result.error
-              );
-            }
-            if (result.ok === false) {
-              console.warn("[DSNSC] Falha ao salvar cadastro:", result.error);
-            }
-          })
-          .catch((err) => console.warn("[DSNSC] Save async:", err));
+        const result = await window.DsnscLeads.saveCadastro(data);
+        if (result && result.duplicate) {
+          console.info("[DSNSC] E-mail já cadastrado — sem novo insert.");
+        }
+        if (result && result.serverRequired && !result.remote) {
+          console.error("[DSNSC] Falha ao salvar cadastro:", result.error);
+          showFormError(
+            "Não foi possível gravar seu cadastro no servidor. Verifique a conexão e tente novamente."
+          );
+          return;
+        }
       }
       await startGame(data);
     } catch (ex) {

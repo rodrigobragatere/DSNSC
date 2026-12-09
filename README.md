@@ -174,6 +174,7 @@ Regras:
 - Campos obrigatórios para iniciar  
 - E-mail **único** (não duplica no banco)  
 - E-mail repetido **ainda permite jogar**
+- Em produção, o jogo só inicia depois da confirmação do cadastro pela API; se a gravação falhar, corrija a conexão e tente novamente.
 
 Deploy produção:
 

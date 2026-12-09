@@ -131,12 +131,24 @@
 
   function saveLocal(data) {
     const leads = readLocal();
-    leads.push({
-      ...data,
-      id: data.id || "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
-      created_at: data.created_at || new Date().toISOString(),
-      at: new Date().toISOString(),
+    const email = normalizeEmail(data.email);
+    const existingIndex = leads.findIndex(function (lead) {
+      return email && normalizeEmail(lead.email) === email;
     });
+    const existing = existingIndex >= 0 ? leads[existingIndex] : null;
+    const now = new Date().toISOString();
+    const row = {
+      ...(existing || {}),
+      ...data,
+      id:
+        (existing && existing.id) ||
+        data.id ||
+        "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+      created_at: (existing && existing.created_at) || data.created_at || now,
+      at: now,
+    };
+    if (existingIndex >= 0) leads[existingIndex] = row;
+    else leads.push(row);
     writeLocal(leads);
   }
 
@@ -175,8 +187,11 @@
       origem: "dsnsc-web",
     };
 
-    // Duplicata local → não grava de novo (rápido, sem rede)
-    if (emailExistsLocal(payload.email)) {
+    const serverSubmission = useCloudApi();
+
+    // No modo offline, evite duplicar o registro local. Em produção, sempre
+    // tente a API para permitir reenviar cadastros que ficaram só no aparelho.
+    if (!serverSubmission && emailExistsLocal(payload.email)) {
       return {
         ok: true,
         duplicate: true,
@@ -186,7 +201,7 @@
       };
     }
 
-    if (useCloudApi()) {
+    if (serverSubmission) {
       try {
         // Um único POST — a API trata e-mail duplicado (409)
         await apiRequest("POST", payload);
@@ -205,10 +220,11 @@
         }
         saveLocal(payload);
         return {
-          ok: true,
+          ok: false,
           remote: false,
           local: true,
           offline: true,
+          serverRequired: true,
           error: (ex && ex.message) || "Falha na API",
         };
       }
