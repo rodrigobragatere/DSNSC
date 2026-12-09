@@ -415,7 +415,7 @@
     return "";
   }
 
-  /** Admin: login destart / destart → nova janela com grid */
+  /** Admin: login destart / destart → painel na mesma aba */
   const overlayAdmin = $("#overlay-admin-login");
   const formAdmin = $("#form-admin-login");
   $("#btn-admin") &&
@@ -440,8 +440,7 @@
       const err = $("#admin-login-error");
       if (user === "destart" && pass === "destart") {
         sessionStorage.setItem("dsnsc_admin_ok", "1");
-        hide(overlayAdmin);
-        window.open("admin.html", "dsnsc_admin", "noopener,noreferrer");
+        window.location.href = "admin.html";
       } else {
         if (err) {
           err.hidden = false;

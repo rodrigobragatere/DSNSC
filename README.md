@@ -155,7 +155,7 @@ Blocos `?`: bater de baixo ou atirar → cai **escudo GOD 5s**.
 
 ## Admin (cadastros)
 
-1. Tela inicial → **ADMIN**  
+1. Tela inicial → **ADMIN** (o painel abre na mesma aba após o login)
 2. Login: `destart` / `destart`  
 3. Grid com filtros (data / curso), CRUD e **Exportar .XLS**
 
