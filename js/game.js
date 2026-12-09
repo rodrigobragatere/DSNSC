@@ -227,11 +227,11 @@
     const img = new Image();
     img.onload = () => {
       this.hazardSprite = img;
-      // Spritesheet do fogo animado (GIF convertido)
-      this.hazardSheetCols = 9;
+      // A imagem nova já contém o obstáculo completo
+      this.hazardSheetCols = 1;
       this.hazardSheetRows = 1;
     };
-    img.src = "assets/obstacles/espinhos-sheet.png?v=2";
+    img.src = "assets/obstacles/espinhos.png?v=5";
   };
 
   Game.prototype.loadFlagSprite = function () {
@@ -379,8 +379,8 @@
         } else if (ch === "?") {
           this.platforms.push({ x, y, w: TILE, h: TILE, solid: true, type: "mystery", hit: false });
         } else if (ch === "^") {
-          // Faixa de fogo animado (GIF → sheet)
-          const hw = 96;
+          // Obstáculo de espinhos de pedra
+          const hw = 120;
           const hh = 40;
           this.hazards.push({
             x: x + (TILE - hw) / 2,
@@ -469,7 +469,7 @@
       }
     }
 
-    // Fossos = lava (espaço azul da queda)
+    // Fossos pretos (espaço vazio da queda)
     this.lavaPits = [];
     const gRow = this.mapH - 2;
     const bRow = this.mapH - 1;
@@ -1667,10 +1667,10 @@
     // Plataformas
     this.platforms.forEach((pl) => this.drawTile(ctx, pl));
 
-    // Lava com fogo subindo nos fossos (antes azul)
+    // Buracos pretos
     (this.lavaPits || []).forEach((lp) => this.drawLavaPit(ctx, lp));
 
-    // Fogo animado (ex-espinhos)
+    // Obstáculos de espinhos
     this.hazards.forEach((h) => {
       const spr = this.hazardSprite;
       if (spr && spr.complete && spr.naturalWidth) {
@@ -2027,78 +2027,8 @@
   };
 
   Game.prototype.drawLavaPit = function (ctx, pit) {
-    const t = this.frame || 0;
-    const x = pit.x;
-    const y = pit.y;
-    const w = pit.w;
-    const h = pit.h;
-
-    // Poço escuro
-    ctx.fillStyle = "#1a0500";
-    ctx.fillRect(x, y, w, h);
-
-    // Magma profundo
-    ctx.fillStyle = "#7a1000";
-    ctx.fillRect(x + 1, y + 10, w - 2, h - 10);
-    ctx.fillStyle = "#c0392b";
-    ctx.fillRect(x + 2, y + 18, w - 4, h - 18);
-    ctx.fillStyle = "#e74c3c";
-    ctx.fillRect(x + 3, y + Math.floor(h * 0.55), w - 6, h - Math.floor(h * 0.55) - 2);
-
-    // Superfície ondulante
-    for (let i = 0; i < w; i += 6) {
-      const wave = Math.sin((i + t * 4) * 0.22) * 3.5;
-      ctx.fillStyle = "#f39c12";
-      ctx.fillRect(x + i, y + 6 + wave, 6, 8);
-      ctx.fillStyle = "#f1c40f";
-      ctx.fillRect(x + i + 1, y + 4 + wave, 4, 4);
-      ctx.fillStyle = "#ffeaa7";
-      if ((i / 6 + Math.floor(t / 8)) % 3 === 0) {
-        ctx.fillRect(x + i + 2, y + 3 + wave, 2, 2);
-      }
-    }
-
-    // Fogo subindo
-    const flames = Math.max(3, Math.floor(w / 10));
-    for (let i = 0; i < flames; i++) {
-      const phase = (t * 0.55 + i * 11) % 48;
-      const rise = phase * 1.15;
-      const fx = x + 4 + ((i * 13 + Math.sin(t * 0.12 + i) * 4) % Math.max(8, w - 12));
-      const fy = y + 14 - rise;
-      const fh = 12 + Math.sin(t * 0.35 + i) * 5;
-      const fw = 5 + (i % 3);
-      const alpha = Math.max(0, 1 - phase / 48);
-      if (alpha <= 0.05 || fy + fh < y - 30) continue;
-
-      ctx.globalAlpha = alpha;
-      // núcleo amarelo
-      ctx.fillStyle = "#ffe566";
-      ctx.beginPath();
-      ctx.moveTo(fx + fw / 2, fy);
-      ctx.lineTo(fx + fw + 2, fy + fh);
-      ctx.lineTo(fx - 2, fy + fh);
-      ctx.closePath();
-      ctx.fill();
-      // borda laranja/vermelha
-      ctx.fillStyle = i % 2 === 0 ? "#ff6b35" : "#e74c3c";
-      ctx.beginPath();
-      ctx.moveTo(fx + fw / 2, fy + 3);
-      ctx.lineTo(fx + fw, fy + fh);
-      ctx.lineTo(fx, fy + fh);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // Brasas
-    for (let i = 0; i < 5; i++) {
-      const px = x + ((t * 2 + i * 17) % Math.max(4, w - 4));
-      const py = y + 8 + ((t * 3 + i * 9) % Math.max(8, h - 12));
-      ctx.fillStyle = i % 2 ? "#ffcc66" : "#ff9f43";
-      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 0.4 + i);
-      ctx.fillRect(px, py, 2, 2);
-    }
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(pit.x, pit.y, pit.w, pit.h);
   };
 
   Game.prototype.drawTile = function (ctx, pl) {
