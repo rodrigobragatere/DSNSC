@@ -27,6 +27,10 @@
     return String(email || "").trim().toLowerCase();
   }
 
+  function normalizeCourse(course) {
+    return String(course || "").trim().toLocaleUpperCase("pt-BR").slice(0, 120);
+  }
+
   async function apiRequest(method, body, query) {
     var url = "/api/cadastros";
     if (query) {
@@ -178,7 +182,7 @@
       telefone: data.telefone,
       estado: (data.estado || "").toUpperCase(),
       cidade: data.cidade,
-      curso: data.curso,
+      curso: normalizeCourse(data.curso),
       tema: data.tema,
       hero: data.hero,
       pele: data.pele || "branco",
@@ -315,7 +319,7 @@
       telefone: data.telefone,
       estado: (data.estado || "").toUpperCase(),
       cidade: data.cidade || "",
-      curso: data.curso,
+      curso: normalizeCourse(data.curso),
       tema: data.tema,
       hero: data.hero,
       pele: data.pele || "branco",
@@ -364,7 +368,7 @@
       telefone: data.telefone,
       estado: (data.estado || "").toUpperCase(),
       cidade: data.cidade || "",
-      curso: data.curso,
+      curso: normalizeCourse(data.curso),
       tema: data.tema,
       hero: data.hero,
       pele: data.pele || "branco",

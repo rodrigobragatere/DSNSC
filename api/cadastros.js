@@ -45,7 +45,7 @@ function normalizeRow(body, id, createdAt) {
     telefone: String(body.telefone || "").trim().slice(0, 20),
     estado: String(body.estado || "").trim().toUpperCase().slice(0, 2),
     cidade: String(body.cidade || "").trim().slice(0, 80),
-    curso: String(body.curso || "").trim().slice(0, 120),
+    curso: String(body.curso || "").trim().toLocaleUpperCase("pt-BR").slice(0, 120),
     tema: String(body.tema || "").trim().slice(0, 40),
     hero: body.hero === "girl" ? "girl" : "boy",
     pele: ["branco", "pardo", "negro"].includes(body.pele) ? body.pele : "branco",

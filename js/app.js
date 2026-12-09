@@ -378,6 +378,7 @@
       const outro = ($("#field-curso-outro").value || "").trim();
       curso = outro ? "Outros: " + outro : "";
     }
+    curso = curso.toLocaleUpperCase("pt-BR");
     const tema = (form.querySelector('input[name="tema"]:checked') || {}).value || "";
     const hero = (form.querySelector('input[name="hero"]:checked') || {}).value || "";
     const pele = ($("#field-pele").value || "branco").trim();
